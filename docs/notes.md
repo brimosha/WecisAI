@@ -1,3 +1,6 @@
+I HAVE USED AI AS A MENTOR TO UNDERSTAND THE TERMS INVOLVED THE TOUGHT PROCESS AND OTHER SUCH STUFF
+
+
 1.Learning the terms involved
 
 i started by crearting a scratch.py where i would learn all the elements involved in whatever it is that i'm doing 
@@ -23,4 +26,6 @@ From now on, remember
 
 
  4.did the basics of neural networks and answered questions in concepts.md
- 
+
+ 5.The model achieved 100% in E1 and the 9th epoch at that,Maybe something is wrong let me try finding an online dataset to verify the efficacy
+ >I tweked the training part and trained the model E2 on it in 80 epochs and better augmentation. I tested both the models against a stress test and apparently E2 performs better

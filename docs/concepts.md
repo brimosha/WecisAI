@@ -43,6 +43,7 @@ CHAPTER-2:GRADIENT DECESNT(After CNN Notes)
 THIS IS OLD TECH MULTILAYER PERCEPTRON
 HE RECOMMENDS MIECHAEL NIELSON'S BOOK
 
+>>BackPropagation
 
 
 
@@ -154,9 +155,13 @@ ____Classification____
 >> Loss & Backpropagation: Computes the error and updates the filters and weights across the network.  
 
 
-<<<<<GRADIENT DESCENT-AISHWARAYA MAAM>>>>>
+<<<<<GRADIENT DESCENT>>>>>
 
+<<<<<<BackPropagation>>>>>>
 
+<<<<<<<LeNet>>>>>>>
+
+<<<<<<<AlexNet>>>>>>>
 
 3. Do the official PyTorch tutorial "Learn the Basics" on pytorch.org/tutorials (Tensors, Datasets and DataLoaders, Build the Model, Autograd, Optimization). Type along instead of just reading.
 >>>
@@ -176,26 +181,38 @@ QUESTIONS FOR UNDERSTANDING
 5. What do stride and padding do? Use the formula out = floor((in + 2*padding - kernel) / stride) + 1. Check it: in=96, kernel 3, padding 1, stride 2 gives 48.
 >>Formally,Stride is the number of pixels a CNN jumps during convolution. YES, Verified.
 6. What does BatchNorm do, and why does a model behave differently in train() and eval() mode?
->>
+>>Batch Norm "normalizes" these values (forces them to have a mean of 0 and a variance of 1) this is similar to what we do in normal ML Normalisation yk x-xmin/xmin-xmax and so on.
+>>train() uses like dynamic sliding average.
+>>eval() uses yk like a frozen value learned during the trainig.
 7. Why end with global average pooling plus one Linear layer instead of flattening everything into a big Linear layer?
->>
+>>How i understand it is that the latter willl require a lot of parameters while GAP will just take the average of your W and H and shirnk them down to 1*1
 8. What does softmax output? What does cross-entropy loss measure? What does label smoothing change?
->>
+>>raw, unconstrained model scores (called logits) and squishes them into probabilities between $0$ and $1$ that add up to 100%;; remember the formula involving exponents in aishwaraya ma'ams notes.
+>>Cross Entropy measures how wrong those predicted probabilities are compared to the true label
+>>Remember how in 3B1B he mentions inestaed of beig bit on or bit off the greyscale is contionous because you want your root mean squared cost function to be smooth.
 9. What is a gradient? What is the learning rate? Explain backpropagation in one paragraph.
 >>Gradient in essence is the partial derivative of the function in terms of all the varaibles involved.At any point it tells us the direction of steepest ascent(and similairly desecent).
->>Backpropagation is
+>>Backpropagation is just like you start up atthe final layer know that there is an issue and go back one hidden layer at a time to see where the error lies.
 10. How do Adam and AdamW differ from plain gradient descent, and what is weight decay for?
 >>
 11. Define epoch, batch, step. Why vary the learning rate during training (warmup then decay)?
->>
+>>Epoch: One complete pass of the model through your entire training dataset.
+>>Batch: A small chunk of data (e.g., 32 images) processed together at once.
+>>Step: A single update of the model's weights after processing one batch.
+>>>Warm-up: Start with a tiny learning rate so the model doesn't violently break pre-trained weights early on.
+>>Decay: Lower the learning rate near the end of training so the model can take smaller, precise steps to settle gently into the best minimum without bouncing past it.
 12. What are overfitting and underfitting? How do you recognise each from training and validation accuracy?
->>
+>>Underfitting is when the model is simply naive so both the training and the evaluation scores are bad
+>>>Overfitting is when the model memorises the training data so good score on training bad on evaluation
 13. Why do we keep a validation set, and why must the hidden test set never influence your decisions?
->>
+>>Validation set is like a report card, to check model progress
+>>Because you make models for real world deployement and you do not know what kind of data the real world will throw at it.
 14. Why does data augmentation help when you have only about 900 images?
->>
+>>To prevent memorizations
 15. What is a depthwise convolution versus a pointwise (1x1) convolution, and why is the pair much cheaper than one normal 3x3 convolution?
->>
+>>Depthwise Convolution: Applies a separate 3*3 filter to each channel independently (it filters spatial patterns without mixing the color channels together).
+>>Pointwise Convolution: Uses a 1*1 convolution to blend all those channels together.
+>>Why it's cheaper: Doing it in these two separate steps cuts down the math (floating-point operations) and parameters by roughly 8 to 9 times compared to a standard 3x3 convolution, giving you nearly the same accuracy at a fraction of the computational cost.
 
 
 

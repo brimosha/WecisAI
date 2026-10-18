@@ -1,15 +1,16 @@
 """
-EcoSort training script (built on train_template.py).
+IntelliRec training script (built on train_template.py).
 
 Run from the TOP folder (the one that contains starter_kit, data, runs, docs):
-    py starter_kit/train.py --epochs 60 --batch_size 32 --lr 0.003 --output runs/E1.onnx
+    py starter_kit/train.py --epochs 60 --output runs/E1.onnx
+    py starter_kit/train.py --epochs 80 --aug strong --output runs/E2.onnx    (stronger augmentation)
 
 What it does, in order:
  1. loads the images (with augmentation for training only)
- 2. builds EcoNet
+ 2. builds IntelliRecNet
  3. trains with AdamW + a one-cycle learning-rate schedule + label smoothing
  4. keeps the weights from the epoch with the best validation accuracy
- 5. exports those best weights to an ONNX file
+ 5. exports those best weights to a single ONNX file
 """
 
 import argparse
@@ -23,30 +24,64 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 from model import Intelli
-from train_template import CLASSES, count_parameters, export_to_onnx
+from train_template import CLASSES, count_parameters
 
 
-def get_loaders(data_dir, batch_size):
+class AddNoise:
+    """Adds random noise to a tensor image (applied after ToTensor)."""
+    def __init__(self, sigma=0.05):
+        self.sigma = sigma
+
+    def __call__(self, t):
+        return t + torch.randn_like(t) * self.sigma
+
+
+class ChannelShuffle:
+    """Randomly reorders the R, G, B channels so colour cannot be used as a shortcut."""
+    def __call__(self, t):
+        return t[torch.randperm(3)]
+
+
+def get_loaders(data_dir, batch_size, aug="basic"):
     train_dir = os.path.join(data_dir, "train")
     val_dir = os.path.join(data_dir, "val")
     for d in (train_dir, val_dir):
         if not os.path.exists(d):
-            raise FileNotFoundError(f"'{d}' not found. Run download_data.py (and make_val_split.py if val is missing).")
+            raise FileNotFoundError(
+                f"'{d}' not found. Run download_data.py (and make_val_split.py if val is missing).")
 
     normalize = transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 
-    # Training pictures get random changes(to prevent memorisation)
-    train_tf = transforms.Compose([
-        transforms.Resize((96, 96)),
-        transforms.RandomResizedCrop(96, scale=(0.6, 1.0), ratio=(0.85, 1.18)),
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomVerticalFlip(),
-        transforms.RandomRotation(20),
-        transforms.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3, hue=0.03),
-        transforms.ToTensor(),
-        normalize,
-    ])
-    # Validation pictures i haven't changed
+    # Training pictures get random changes so the model cannot just memorise them
+    if aug == "strong":
+        # Stronger changes: also removes colour and background as shortcuts, adds noise, blur and hidden patches
+        train_tf = transforms.Compose([
+            transforms.Resize((96, 96)),
+            transforms.RandomResizedCrop(96, scale=(0.4, 1.0), ratio=(0.75, 1.33)),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomVerticalFlip(),
+            transforms.RandomRotation(30),
+            transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4, hue=0.5),
+            transforms.RandomGrayscale(p=0.2),
+            transforms.RandomApply([transforms.GaussianBlur(3, sigma=(0.1, 1.5))], p=0.3),
+            transforms.ToTensor(),
+            transforms.RandomApply([ChannelShuffle()], p=0.3),
+            transforms.RandomApply([AddNoise(0.05)], p=0.3),
+            normalize,
+            transforms.RandomErasing(p=0.3, scale=(0.02, 0.15)),
+        ])
+    else:
+        train_tf = transforms.Compose([
+            transforms.Resize((96, 96)),
+            transforms.RandomResizedCrop(96, scale=(0.6, 1.0), ratio=(0.85, 1.18)),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomVerticalFlip(),
+            transforms.RandomRotation(20),
+            transforms.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3, hue=0.03),
+            transforms.ToTensor(),
+            normalize,
+        ])
+    # Validation pictures are NEVER changed: same preprocessing as the verifier and the test
     val_tf = transforms.Compose([
         transforms.Resize((96, 96)),
         transforms.ToTensor(),
@@ -71,16 +106,46 @@ def evaluate(model, loader, device):
     return 100.0 * correct / total
 
 
+def export_onnx(model, path):
+    model.eval()
+    dummy = torch.randn(1, 3, 96, 96)
+    kwargs = dict(export_params=True, opset_version=18, do_constant_folding=True,
+                  input_names=["input"], output_names=["output"],
+                  dynamic_axes={"input": {0: "batch_size"}, "output": {0: "batch_size"}})
+    print(f"Exporting model to '{path}'...")
+    try:
+        torch.onnx.export(model, dummy, path, dynamo=False, **kwargs)
+    except Exception as e:
+        print(f"Legacy exporter failed ({type(e).__name__}); trying the default exporter...")
+        torch.onnx.export(model, dummy, path, **kwargs)
+
+    # Make sure every weight lives inside the one .onnx file (no separate .data file)
+    try:
+        import onnx
+        proto = onnx.load(path)
+        onnx.save(proto, path, save_as_external_data=False)
+        data_file = path + ".data"
+        if os.path.exists(data_file):
+            os.remove(data_file)
+    except Exception as e:
+        print("Note: could not re-save as a single file:", e)
+
+    size_mb = os.path.getsize(path) / (1024 * 1024)
+    print(f"Exported! File size: {size_mb:.2f} MB (limit 1.50 MB)")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="EcoSort training")
+    parser = argparse.ArgumentParser(description="IntelliRec training")
     parser.add_argument("--data_dir", type=str, default="data/public")
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=0.003, help="peak learning rate of the one-cycle schedule")
     parser.add_argument("--output", type=str, default="runs/E1.onnx")
+    parser.add_argument("--aug", type=str, default="basic", choices=["basic", "strong"],
+                        help="strength of the training augmentation")
     args = parser.parse_args()
 
-    #
+    # Same seed every time -> same result every time (makes experiments comparable)
     random.seed(42)
     np.random.seed(42)
     torch.manual_seed(42)
@@ -88,7 +153,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
-    train_loader, val_loader = get_loaders(args.data_dir, args.batch_size)
+    train_loader, val_loader = get_loaders(args.data_dir, args.batch_size, args.aug)
     print(f"Loaded {len(train_loader.dataset)} training and {len(val_loader.dataset)} validation images.")
 
     model = Intelli(num_classes=len(CLASSES)).to(device)
@@ -125,19 +190,19 @@ def main():
         train_hist.append(train_acc)
         val_hist.append(val_acc)
 
-        if val_acc > best_val:
+        if val_acc >= best_val:      # ties go to the later epoch, which is better trained
             best_val, best_epoch = val_acc, epoch
             torch.save(model.state_dict(), ckpt_path)
 
         print(f"Epoch [{epoch:03d}/{args.epochs:03d}] Train Acc: {train_acc:.1f}% | "
               f"Val Acc: {val_acc:.1f}% | Best: {best_val:.1f}% (epoch {best_epoch})", flush=True)
 
-    # Export the BEST weights, not just the last ones#VERYIMP
+    # Export the BEST weights, not just the last ones
     model.load_state_dict(torch.load(ckpt_path, map_location="cpu"))
-    export_to_onnx(model.cpu(), output_path=args.output)
+    export_onnx(model.cpu(), args.output)
     print(f"\nBest val acc: {best_val:.1f}% at epoch {best_epoch}")
 
-    #doing this again coz of windows thing
+    # Save a picture of the learning curves (no pop-up window)
     try:
         import matplotlib
         matplotlib.use("Agg")
