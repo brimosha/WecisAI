@@ -43,12 +43,29 @@ CHAPTER-2:GRADIENT DECESNT(After CNN Notes)
 THIS IS OLD TECH MULTILAYER PERCEPTRON
 HE RECOMMENDS MIECHAEL NIELSON'S BOOK
 
->>BackPropagation
+>>>>>>>>>>>BackPropagation
+>Algo for calculating Gradient
+>The magnitude of each component tells you how sensetive each weight and bias is to changes.
+>INTUITIVE UNDERSTANDING:
+>>tO increase the activation in any layer you can
+1.Increase the bias
+2.increase the weights(in proportion of ai)
+>>"Neurons that fire together wire together":Hebian Theory of biological neurons.
+>>Neurons which we wish to become most active and the ones that are most active get strongly linked.
+3.increase the activations in the previous layers(proportional to wi)
+
+>You give a list of nudges that you want to happen to second to lasy layer and then recursevily to all previous layers.
+<Stochastic Gradient Decesnt>
+>>you shuffle your training datat into small mini batches and calculate the gradient descent in each step.
+
+>>What RELATIVE proportion to the changes made cause the most rapid decrease uin the cost function?????
+>>True Gradient descent would involve doing this for each row and averaging.But thats slow
+>>you randomly divide the datat into mini batches and this causes a converagence at a local minima
 
 
 
-
-
+CALCULUS FOR BACKPROPAGATION...........
+too complicated to type - I'm writing this i my notebook.
 
 2. Read the Stanford CS231n notes page "Convolutional Neural Networks" (cs231n.github.io/convolutional-networks). Focus on the conv layer, parameter sharing, pooling and the output-size formula. Skip the case studies.
 >>>INSTEAD I USED AISHWARAYA MA'AM'S NOTES
@@ -156,12 +173,39 @@ ____Classification____
 
 
 <<<<<GRADIENT DESCENT>>>>>
-
+WAY TOO MATHEMATICAL-SKIPING
 <<<<<<BackPropagation>>>>>>
+>>Forward Pass
+>>Loss Computation(using MSE or Cross Entropy)
+>>Backward Pass
+>>Weight Update
+>>Repeat until convergence
+
+(WAYYYYYYY TOOO MATHEMATICAL)
+Shortcomings:
+1. Vanishing Gradient Problem:
+>Gradients become extremely small in deep networks
+>Early Layers stop learning.
+>Common with sigmoid and tanh.
+
+2. Sensetivity to intial weight
+>leads to poor or failed convergence
+>zero or improper leads to broken learning.
+(She reccomends Xavier or He intialization but i don't understand much of it.)
+
+3. Exploding gradient
+>Causes unstable training and divergence
+(Is this why i called optimizer.zero_grad() before every batch) 
+
+4. Local minima and Saddle points
+>Training slowes down on non convex error surface 
+
 
 <<<<<<<LeNet>>>>>>>
-
+WILL DO LATER I THINK IS LARGELY IRRELEVANT
 <<<<<<<AlexNet>>>>>>>
+SAME LATER
+
 
 3. Do the official PyTorch tutorial "Learn the Basics" on pytorch.org/tutorials (Tensors, Datasets and DataLoaders, Build the Model, Autograd, Optimization). Type along instead of just reading.
 >>>
@@ -175,19 +219,22 @@ QUESTIONS FOR UNDERSTANDING
 2. What does a single neuron compute?
 >A single neuron is a function at it's core accepts a value and spits out another// more simply it's just a number.
 3. Why do we need a nonlinearity like ReLU between layers?
->>ReLU ore Reduced Linear Unit Preserves the idea of a sigmoid but it splits the training into two linear branches (it is easy to train models on linear functions). ReLU=max(0,a)
+>>ReLU ore Rectified Linear Unit Preserves the idea of a sigmoid but it splits the training into two linear branches (it is easy to train models on linear functions). ReLU=max(0,a)
 4. What does a 3x3 convolution layer with 32 filters do to an image with 3 channels? How many parameters does it have?
 >>
 5. What do stride and padding do? Use the formula out = floor((in + 2*padding - kernel) / stride) + 1. Check it: in=96, kernel 3, padding 1, stride 2 gives 48.
 >>Formally,Stride is the number of pixels a CNN jumps during convolution. YES, Verified.
 6. What does BatchNorm do, and why does a model behave differently in train() and eval() mode?
 >>Batch Norm "normalizes" these values (forces them to have a mean of 0 and a variance of 1) this is similar to what we do in normal ML Normalisation yk x-xmin/xmin-xmax and so on.
+BatchNorm learns two trainable parameters per channel:   
+Scale (alpha): Stretches the range back out.
+Shift (beta): Shifts the mean back.(this makes biases redundant)
 >>train() uses like dynamic sliding average.
 >>eval() uses yk like a frozen value learned during the trainig.
 7. Why end with global average pooling plus one Linear layer instead of flattening everything into a big Linear layer?
 >>How i understand it is that the latter willl require a lot of parameters while GAP will just take the average of your W and H and shirnk them down to 1*1
 8. What does softmax output? What does cross-entropy loss measure? What does label smoothing change?
->>raw, unconstrained model scores (called logits) and squishes them into probabilities between $0$ and $1$ that add up to 100%;; remember the formula involving exponents in aishwaraya ma'ams notes.
+>>raw, unconstrained model scores (called logits) and squishes them into probabilities between 0 and 1 that add up to 100%;; remember the formula involving exponents in aishwaraya ma'ams notes.
 >>Cross Entropy measures how wrong those predicted probabilities are compared to the true label
 >>Remember how in 3B1B he mentions inestaed of beig bit on or bit off the greyscale is contionous because you want your root mean squared cost function to be smooth.
 9. What is a gradient? What is the learning rate? Explain backpropagation in one paragraph.
@@ -199,7 +246,7 @@ QUESTIONS FOR UNDERSTANDING
 >>Epoch: One complete pass of the model through your entire training dataset.
 >>Batch: A small chunk of data (e.g., 32 images) processed together at once.
 >>Step: A single update of the model's weights after processing one batch.
->>>Warm-up: Start with a tiny learning rate so the model doesn't violently break pre-trained weights early on.
+>>Warm-up: Start with a tiny learning rate so the model doesn't violently break pre-trained weights early on.
 >>Decay: Lower the learning rate near the end of training so the model can take smaller, precise steps to settle gently into the best minimum without bouncing past it.
 12. What are overfitting and underfitting? How do you recognise each from training and validation accuracy?
 >>Underfitting is when the model is simply naive so both the training and the evaluation scores are bad
@@ -213,10 +260,12 @@ QUESTIONS FOR UNDERSTANDING
 >>Depthwise Convolution: Applies a separate 3*3 filter to each channel independently (it filters spatial patterns without mixing the color channels together).
 >>Pointwise Convolution: Uses a 1*1 convolution to blend all those channels together.
 >>Why it's cheaper: Doing it in these two separate steps cuts down the math (floating-point operations) and parameters by roughly 8 to 9 times compared to a standard 3x3 convolution, giving you nearly the same accuracy at a fraction of the computational cost.
+16. What is dropout?How is it useful?
+Dropout is like a random blackout drill for your neural network. During training, it randomly deactivates a percentage of neurons (like 20% in your nn.Dropout(0.2) layer).
+ It forces the network not to rely too heavily on any single neuron or pathway, preventing memorization and forcing it to learn robust, distributed features. During evaluation (model.eval()), dropout is automatically turned off so all neurons are active.
 
 
 
-=
 Parameter-counting worksheet (do it by hand): (a) conv 3 to 32 channels, 3x3, no bias; (b) BatchNorm on 32 channels (2 per channel); (c) depthwise 3x3 on 64 channels, no bias; (d) pointwise 64 to 128, no bias; (e) Linear 256 to 6 with bias. Check: 864, 64, 576, 8,192 and 1,542.
 
 
