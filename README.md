@@ -5,7 +5,7 @@ Classifies 96x96 RGB waste images into 6 classes (cardboard, glass, metal, paper
 
 ## Result
 - Submitted: `submission/model.onnx` (from `runs/[E2].onnx`), [245,638] parameters, [0.9x] MB
-- Validation accuracy: [100.0]% on 240 images. Stress-test average: [XX.X]% (11 altered copies of the validation images)
+- Validation accuracy: [100.0]% on 240 images. Stress-test average: [90]% (11 altered copies of the validation images)
 
 ## Data
 900 training and 240 validation images (96x96 RGB), computer-drawn with one simple template per class. No validation image is a copy of a training image, but nearest-neighbour matching on raw pixels scores 99.6% and the overall colour mix alone scores 100%, so validation is easy and the hidden test may be harder (checks run with help from an AI assistant).
