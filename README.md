@@ -1,7 +1,11 @@
 # wecis
 # IntelliRec: Recyclable Waste Classifier (Intelligence SIG 2026)
 
-Classifies 96x96 RGB waste images into 6 classes (cardboard, glass, metal, paper, plastic, trash) with a compact CNN under the limits: ONNX file, at most 350,000 parameters, at most 1.50 MB, at least 75% accuracy on a hidden test set.
+>This was my recruitment project for the Web Enthusiasts' Club at NITK regrettably due to a negligence in the submission of the onnx file on my side this was never submitted, Consider this my first project in CV.
+The AI usage as stated at the end is according to the policy of the club at the time of recruitment, it goes without saying that i fully understand the written code.
+
+
+It Classifies 96x96 RGB waste images into 6 classes (cardboard, glass, metal, paper, plastic, trash) with a compact CNN under the limits: ONNX file, at most 350,000 parameters, at most 1.50 MB, at least 75% accuracy on a hidden test set.
 
 ## Result
 - Submitted: `submission/model.onnx` (from `runs/[E2].onnx`), [245,638] parameters, [0.9x] MB
