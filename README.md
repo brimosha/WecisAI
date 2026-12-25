@@ -8,7 +8,7 @@ The AI usage as stated at the end is according to the policy of the club at the 
 It Classifies 96x96 RGB waste images into 6 classes (cardboard, glass, metal, paper, plastic, trash) with a compact CNN under the limits: ONNX file, at most 350,000 parameters, at most 1.50 MB, at least 75% accuracy on a hidden test set.
 
 ## Result
-- Submitted: `submission/model.onnx` (from `runs/[E2].onnx`), [245,638] parameters, [0.9x] MB
+- Submitted: `submission/model.onnx` (from `runs/[E2].onnx`), 245,638 parameters, 0.9 MB
 - Validation accuracy: [100.0]% on 240 images. Stress-test average: [90]% (11 altered copies of the validation images)
 
 ## Data
@@ -24,7 +24,7 @@ PyTorch on a CPU. AdamW (weight decay 0.05), one-cycle learning rate (peak 0.003
 | ID | Change | Epochs | Val acc | Stress avg |
 |---|---|---|---|---|
 | E1 | basic augmentation | 60 | 100.0% | 86.9% |
-| E2 | strong augmentation (grayscale, channel swap, hue, noise, blur, hidden patches) | [80] | [ 100.0] | [90.0% ] |
+| E2 | strong augmentation (grayscale, channel swap, hue, noise, blur, hidden patches) | 80 | 100.0 | 90.0% |
 
 Validation hit 100% by epoch 9, so it could not separate good from better models. I built a stress test by altering the validation images in 11 ways. E1 was weak on noise (60%) and grayscale (67%), which led to E2.
 
